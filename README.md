@@ -15,17 +15,16 @@ A Siesta Box propõe hospedagem temporária em unidades compactas, móveis e mod
 sucessivos de **transporte, montagem, operação, desmontagem e reinstalação**. Sem recepção física, cada ciclo cria
 gargalos operacionais concretos.
 
-Esta plataforma resolve quatro deles, de ponta a ponta:
+O protótipo aborda quatro gargalos da gestão remota do conjunto (Eixo 3):
 
 | Gargalo operacional | Como a plataforma resolve |
 | --- | --- |
-| Entrega de chave/acesso | Comando `unlock` via MQTT com **ACK do firmware em menos de 1 segundo** |
+| Entrega de chave/acesso | Comando `unlock` via MQTT com **confirmação e medição de latência por comando** |
 | Não se sabe se a porta abriu | Firmware **notifica** `aberta`/`fechada`/`destravada`/`travada`; o navegador recebe por **WebSocket**, sem recarregar |
-| Cobrança manual por hora | Reserva gera valor, **TXID Pix** e **PIN/QR Code** de uso único com expiração |
+| Cobrança manual por hora | Reserva gera valor, **referência de Pix simulado**, **PIN e conteúdo para QR** de uso único com expiração |
 | Manutenção reativa | **Telemetria contínua** de bateria, temperatura, umidade, RSSI e uptime |
 
-O resultado: o operador libera o acesso pelo navegador e vê a confirmação física do módulo na mesma tela, no mesmo
-instante. Nada de telefonema, nada de chave física, nada de conferência manual.
+O operador acompanha a resposta do dispositivo ou do simulador e consulta o evento de porta separadamente. Instalação em campo, economia de tempo e desempenho físico exigem validação em piloto.
 
 ---
 
@@ -82,7 +81,7 @@ siestabox/
 - Log operacional ao vivo com marcação de horário, colorido por tipo de evento.
 - Indicador de saúde: API, MQTT e WebSocket visíveis no cabeçalho.
 
-### 3.3 Telemetria e manutenção preditiva
+### 3.3 Telemetria para manutenção
 - Coleta de temperatura, umidade, bateria, RSSI, uptime, estado da porta e da tranca.
 - Série temporal em `telemetry` para análise de degradação.
 - Detecção automática de queda: **Last Will and Testament** (LWT) do MQTT marca a unidade offline,

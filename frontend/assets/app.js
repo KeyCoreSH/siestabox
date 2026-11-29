@@ -368,7 +368,7 @@ async function createBooking() {
     cliente_nome: $('bkName').value || null,
     metodo_pagto: 'pix',
   };
-  $('bkResult').innerHTML = '<p class="sub">Gerando cobrança…</p>';
+  $('bkResult').innerHTML = '<p class="sub">Gerando reserva simulada…</p>';
   try {
     const res = await fetch(`${API}/api/bookings`, {
       method: 'POST',
@@ -426,7 +426,7 @@ async function validateAccess() {
     const confirmed = data.tranca?.confirmed === true;
     $('acResult').innerHTML = `
       <div class="note" style="background:${confirmed ? 'var(--ok-bg)' : 'var(--warn-bg)'};border-color:${confirmed ? 'var(--ok-border)' : 'var(--warn-border)'};color:${confirmed ? 'var(--ok-text)' : 'var(--warn-text)'}">
-        ${confirmed ? 'Acesso autorizado — tranca destravada e confirmada pelo firmware' : 'Acesso autorizado, mas o firmware não confirmou no timeout'}
+        ${confirmed ? 'Código aceito. A unidade confirmou o comando de destrave.' : 'Acesso autorizado, mas o firmware não confirmou no timeout'}
       </div>
       <div class="table-wrap" style="margin-top:.75rem">
         <table><tbody>
