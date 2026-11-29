@@ -36,17 +36,14 @@
     <div class="eyebrow">Desafio Coreto · Siesta Box — Fora da Caixa · Recife</div>
     <h1>Hotelaria itinerante com acesso remoto confirmado em tempo real.</h1>
     <p class="lead">
-      Plataforma completa — backend, frontend e firmware — para operar módulos de descanso itinerantes:
-      reserva, pagamento Pix, código de acesso, comando de tranca por MQTT e telemetria de bateria,
-      temperatura e estado da porta. Cada comando enviado ao módulo recebe confirmação do firmware em
-      menos de um segundo, visível no navegador sem recarregar a página.
+      Protótipo de gestão remota de unidades itinerantes. A reserva usa Pix simulado. A API envia comandos por MQTT e registra a confirmação recebida e sua latência. O painel mostra separadamente os eventos de abertura e fechamento. Os dados podem vir de firmware ESP32 ou do simulador; os locais cadastrados são demonstrativos.
     </p>
 
     <div class="kpis">
       <div class="kpi"><div class="num" id="kpiUnits">—</div><div class="lbl">Unidades monitoradas</div></div>
       <div class="kpi"><div class="num" id="kpiOnline">—</div><div class="lbl">Módulos online</div></div>
       <div class="kpi"><div class="num" id="kpiLatency">—</div><div class="lbl">Latência média do ACK</div></div>
-      <div class="kpi"><div class="num" id="kpiRevenue">—</div><div class="lbl">Receita das reservas</div></div>
+      <div class="kpi"><div class="num" id="kpiRevenue">—</div><div class="lbl">Valor das reservas simuladas</div></div>
     </div>
   </section>
 
@@ -77,12 +74,12 @@
 
         <div class="card">
           <h3>O que a plataforma responde</h3>
-          <p class="sub">Quatro coisas entregues de ponta a ponta, mensuráveis.</p>
+          <p class="sub">Funcionalidades verificáveis do protótipo digital.</p>
           <ul class="clean">
-            <li><strong>Liberação remota instantânea</strong> — comando <code>unlock</code> via MQTT com ACK do firmware em &lt; 1 s.</li>
+            <li><strong>Confirmação de comando</strong>. A API registra o ACK da unidade ou o término da espera. A latência varia por conexão.</li>
             <li><strong>Estado da porta em tempo real</strong> — o firmware notifica <em>aberta</em>, <em>fechada</em>, <em>destravada</em> e <em>travada</em>; o navegador recebe por WebSocket.</li>
-            <li><strong>Precificação por Pix</strong> — reserva gera valor, TXID e PIN/QR Code de acesso com validade.</li>
-            <li><strong>Telemetria contínua</strong> — bateria, temperatura, umidade, RSSI e uptime gravados para manutenção preditiva.</li>
+            <li><strong>Reserva demonstrativa</strong>. O protótipo gera valor, referência de Pix simulado, PIN e conteúdo para QR com expiração.</li>
+            <li><strong>Telemetria contínua</strong> — bateria, temperatura, umidade, RSSI e uptime gravados para análise de manutenção.</li>
           </ul>
         </div>
       </div>
@@ -111,7 +108,7 @@
               <li>Comando <code>unlock</code>/<code>lock</code>/<code>ping</code></li>
               <li>ACK com latência medida em ms</li>
               <li>Timeout de 8 s e registro de falha</li>
-              <li>PIN de 6 dígitos + QR Code com expiração</li>
+              <li>PIN de 6 dígitos e conteúdo para QR com expiração</li>
               <li>Re-tranca automática no firmware</li>
             </ul>
           </div>
@@ -204,7 +201,7 @@
   <!-- ── 3. RESERVA ─────────────────────────────────────────────────── -->
   <section id="tab-booking" class="tab-content">
     <h2>Reserva, pagamento e liberação</h2>
-    <p class="sub">Fluxo completo: escolha do ponto, período, Pix e código de acesso. A validação do código dispara o comando real de destrave.</p>
+    <p class="sub">Escolha unidade e período para simular o Pix e gerar um código de acesso. A validação solicita o destravamento à unidade conectada.</p>
 
     <div class="grid-2">
       <div class="card">
@@ -224,7 +221,7 @@
           <label class="sub" style="margin:0">Nome do hóspede
             <input id="bkName" placeholder="opcional" style="width:100%;padding:.5rem;border:1px solid var(--border);border-radius:6px;font-family:inherit;margin-top:.25rem">
           </label>
-          <button class="btn btn-primary" id="btnBook">Gerar Pix e código de acesso</button>
+          <button class="btn btn-primary" id="btnBook">Simular reserva e gerar código</button>
         </div>
         <div id="bkResult" style="margin-top:1rem"></div>
       </div>
@@ -437,7 +434,7 @@ websocat ws://localhost:8080/ws</code></pre>
             <tr><td><code>access_codes</code></td><td>PIN e payload de QR, com expiração e uso único</td></tr>
             <tr><td><code>commands</code></td><td>Comandos enviados, status e latência de confirmação</td></tr>
             <tr><td><code>door_events</code></td><td>Histórico de abertura, fechamento, destrave e trava</td></tr>
-            <tr><td><code>telemetry</code></td><td>Série temporal de sensores para manutenção preditiva</td></tr>
+            <tr><td><code>telemetry</code></td><td>Série temporal de sensores para análise de manutenção</td></tr>
           </tbody>
         </table>
       </div>

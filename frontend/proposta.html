@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Siesta Box — Ecossistema &amp; Protótipo | KeyCore Tech Hub</title>
+  <title>Siesta Box — Gestão de hotelaria itinerante | KeyCore Tech Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -320,6 +320,17 @@
     }
     .footer a { color: var(--text-main); text-decoration: none; font-weight: 600; }
     .footer a:hover { color: var(--brand-blue); }
+    #tab-proposta .card p + p, #tab-proposta .card p + a { margin-top: 0.8rem; }
+    @media (max-width: 850px) {
+      .header { position: static; padding: 0.75rem 1rem; }
+      .header-inner { height: auto; flex-wrap: wrap; gap: 0.75rem; }
+      .nav-tabs { width: 100%; overflow-x: auto; }
+      .tab-btn { white-space: nowrap; }
+      .container { padding: 1rem; }
+      .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .card { min-width: 0; }
+    }
   </style>
 </head>
 <body>
@@ -334,10 +345,10 @@
     </a>
 
     <nav class="nav-tabs">
-      <button class="tab-btn active" onclick="switchTab('proposta')">Proposta Executiva</button>
-      <button class="tab-btn" onclick="switchTab('demo')">Protótipo PWA</button>
-      <button class="tab-btn" onclick="switchTab('ops')">Telemetria &amp; Ops</button>
-      <button class="tab-btn" onclick="switchTab('tech')">Arquitetura &amp; Código</button>
+      <button class="tab-btn active" onclick="switchTab('proposta', this)">Proposta Executiva</button>
+      <button class="tab-btn" onclick="switchTab('demo', this)">Jornada simulada</button>
+      <button class="tab-btn" onclick="switchTab('ops', this)">Exemplo de operação</button>
+      <button class="tab-btn" onclick="switchTab('tech', this)">Arquitetura &amp; Código</button>
     </nav>
   </div>
 </header>
@@ -350,84 +361,29 @@
   <div id="tab-proposta" class="tab-content active">
     <div style="margin-bottom:2rem">
       <span class="badge badge-neutral" style="margin-bottom:0.75rem">Edital Coreto · EMPREL Recife</span>
-      <h1>Siesta Box — Hotéis Itinerantes Modulares</h1>
+      <h1>Siesta Box Platform</h1>
       <p style="max-width:760px">Plataforma digital para automação de reservas, controle de acesso eletrônico e telemetria de unidades temporárias de descanso em Recife.</p>
     </div>
 
-    <!-- KPIs -->
-    <div class="grid-4" style="margin-bottom:1.5rem">
-      <div class="card" style="text-align:center">
-        <div class="kpi-num">R$ 10.000</div>
-        <p style="font-size:0.72rem;text-transform:uppercase;color:var(--text-subtle);margin-top:4px">Premiação Desafio</p>
-      </div>
-      <div class="card" style="text-align:center">
-        <div class="kpi-num">30/09/2026</div>
-        <p style="font-size:0.72rem;text-transform:uppercase;color:var(--text-subtle);margin-top:4px">Prazo de Inscrição</p>
-      </div>
-      <div class="card" style="text-align:center">
-        <div class="kpi-num" style="color:var(--status-green-text)">30 Dias</div>
-        <p style="font-size:0.72rem;text-transform:uppercase;color:var(--text-subtle);margin-top:4px">Execução Outubro</p>
-      </div>
-      <div class="card" style="text-align:center">
-        <div class="kpi-num" style="color:var(--brand-blue)">4 Módulos</div>
-        <p style="font-size:0.72rem;text-transform:uppercase;color:var(--text-subtle);margin-top:4px">Arquitetura Tech</p>
-      </div>
-    </div>
-
-    <!-- Ficha & Proposição -->
     <div class="grid-2">
-      <div class="card">
-        <h3>Ficha Técnica do Desafio</h3>
-        <div class="table-wrap" style="margin-top:0.85rem">
-          <table>
-            <tbody>
-              <tr><td><strong>Órgão Promotor</strong></td><td>Secretaria de Transformação Digital (EMPREL)</td></tr>
-              <tr><td><strong>Portal Oficial</strong></td><td>Coreto Recife</td></tr>
-              <tr><td><strong>Premiação</strong></td><td>R$ 10.000,00</td></tr>
-              <tr><td><strong>Etapas</strong></td><td>Submissão → Avaliação de Proposta → Execução</td></tr>
-              <tr><td><strong>Documento</strong></td><td><a href="https://coreto.app.emprel.gov.br/oportunidades/0912d560-b4d7-41fd-a8d8-e9891f93c8b3" target="_blank" style="color:var(--brand-blue);font-weight:600">Ver no Coreto ↗</a></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>Escopo &amp; Proposição da KeyCore</h3>
-        <p style="margin-bottom:0.85rem">Solução de software e IoT focada em eliminar gargalos operacionais: liberação remota instantânea de portas, precificação por Pix e monitoramento contínuo de manutenção e temperatura.</p>
-        <p>Desenvolvida pela KeyCore Tech Hub com base em microserviços Node.js/Fastify, banco de dados geoespacial PostgreSQL/PostGIS e protocolo MQTT para trancas e sensores de campo.</p>
-      </div>
+      <section class="card">
+        <h2>Quando uma unidade muda de local</h2>
+        <p>Em uma operação temporária, a equipe precisa saber a qual local a unidade pertence, se está disponível e se recebeu o comando de acesso. O painel reúne esses registros por código de unidade. O estado da porta chega em um evento separado da confirmação do comando.</p>
+        <p><strong>Eixo principal proposto: 3, O Hotel que Muda de Forma.</strong> O objeto é a gestão digital do conjunto. Localização, ocupação e eventos podem ser consultados remotamente.</p>
+        <a href="/" class="btn btn-blue">Abrir painel conectado</a>
+      </section>
+      <section class="card">
+        <h2>O que a banca pode verificar</h2>
+        <p>No painel conectado, observe a saúde da API, a conexão com o broker MQTT, as unidades e os eventos recebidos por WebSocket. O projeto inclui firmware ESP32 e um simulador que usa o mesmo protocolo.</p>
+        <p>O Pix é simulado. Os locais são exemplos de demonstração. A instalação física, o ganho de tempo e o desempenho em campo dependem de validação em piloto.</p>
+      </section>
     </div>
-
-    <!-- Sprints -->
-    <div class="card" style="margin-top:1.25rem">
-      <h3>Cronograma de Entrega (30 Dias / 3 Sprints)</h3>
-      <div class="grid-3" style="margin-top:1rem">
-        <div style="background:var(--surface-subtle);padding:1rem;border-radius:var(--radius-sm);border:1px solid var(--border)">
-          <strong style="color:var(--text-main);font-size:0.9rem">Sprint 1 — Fundação (10 dias)</strong>
-          <ul style="margin-top:0.5rem;font-size:0.82rem;color:var(--text-muted);padding-left:1.1rem;line-height:1.7">
-            <li>Modelagem PostgreSQL + PostGIS</li>
-            <li>API Fastify + Docker Container</li>
-            <li>PWA Cliente de busca por local</li>
-          </ul>
-        </div>
-        <div style="background:var(--surface-subtle);padding:1rem;border-radius:var(--radius-sm);border:1px solid var(--border)">
-          <strong style="color:var(--text-main);font-size:0.9rem">Sprint 2 — Core &amp; IoT (10 dias)</strong>
-          <ul style="margin-top:0.5rem;font-size:0.82rem;color:var(--text-muted);padding-left:1.1rem;line-height:1.7">
-            <li>Gateway de Pagamento Pix</li>
-            <li>Broker MQTT para tranca eletrônica</li>
-            <li>Emissão de QR Code e validação</li>
-          </ul>
-        </div>
-        <div style="background:var(--surface-subtle);padding:1rem;border-radius:var(--radius-sm);border:1px solid var(--border)">
-          <strong style="color:var(--text-main);font-size:0.9rem">Sprint 3 — Operações (10 dias)</strong>
-          <ul style="margin-top:0.5rem;font-size:0.82rem;color:var(--text-muted);padding-left:1.1rem;line-height:1.7">
-            <li>Dashboard de gestão da frota</li>
-            <li>Métricas de ocupação e higienização</li>
-            <li>Homologação e entregáveis finais</li>
-          </ul>
-        </div>
-      </div>
-    </div>
+    <section class="card" style="margin-top:1.25rem">
+      <h2>Aplicação em dois contextos</h2>
+      <p><strong>Aeroporto:</strong> acompanhar disponibilidade e expiração do acesso em estadias por hora. <strong>Evento temporário:</strong> agrupar as unidades por local e acompanhar indisponibilidade e higienização durante o pico. A comparação entre configurações é uma proposta de uso do mesmo cadastro.</p>
+      <p><strong>Validação proposta:</strong> comparar o tempo de atendimento com a entrega manual de chaves. Registrar a origem dos eventos, os comandos sem confirmação e o tempo de resposta em bancada e em campo.</p>
+      <p><a href="https://coreto.app.emprel.gov.br/oportunidades/0912d560-b4d7-41fd-a8d8-e9891f93c8b3">Oportunidade no CORETO</a></p>
+    </section>
   </div>
 
   <!-- ============================================================ -->
@@ -435,7 +391,7 @@
   <!-- ============================================================ -->
   <div id="tab-demo" class="tab-content">
     <div style="margin-bottom:1.5rem">
-      <h2>Protótipo de Reserva &amp; Acesso (PWA)</h2>
+      <h2>Exemplo de reserva e acesso</h2>
       <p>Simulação interativa da experiência do usuário do agendamento até o destravamento do módulo.</p>
     </div>
 
@@ -493,14 +449,14 @@
         <div id="bookingActive" style="display:none">
           <div class="qr-box">
             <div class="qr-code-img" id="qrImg">QR-SIESTA-891</div>
-            <strong style="font-size:0.9rem">Chave de Acesso Válida</strong>
-            <p style="font-size:0.78rem;color:var(--text-subtle)">Aproxime o QR Code do leitor óptico do módulo</p>
+            <strong style="font-size:0.9rem">Chave ilustrativa</strong>
+            <p style="font-size:0.78rem;color:var(--text-subtle)">Exemplo visual de um identificador da reserva.</p>
           </div>
 
           <div class="door-status-display">
             <h4 id="doorStatusText" style="font-size:0.95rem;margin-bottom:0.5rem;color:var(--text-main)">Tranca Eletrônica: FECHADA</h4>
-            <p style="font-size:0.82rem;margin-bottom:1rem">Aguardando sinal MQTT de liberação</p>
-            <button class="btn btn-secondary" onclick="unlockDoorSim()">Destravar Porta Agora</button>
+            <p style="font-size:0.82rem;margin-bottom:1rem">A simulação acontece neste navegador.</p>
+            <button class="btn btn-secondary" onclick="unlockDoorSim()">Simular destravamento</button>
           </div>
         </div>
       </div>
@@ -513,7 +469,7 @@
   <div id="tab-ops" class="tab-content">
     <div style="margin-bottom:1.5rem">
       <h2>Painel Operacional &amp; Telemetria IoT</h2>
-      <p>Acompanhamento centralizado de ocupação, sensores ambientais e solicitação de limpeza.</p>
+      <p>Os 23 módulos e a curva de temperatura desta tela são exemplos fixos. <a href="/">Consultar telemetria no painel conectado.</a></p>
     </div>
 
     <div class="grid-4" style="margin-bottom:1.25rem">
@@ -543,7 +499,7 @@
       </div>
 
       <div class="card">
-        <h3>Status em Tempo Real dos Módulos</h3>
+        <h3>Estados de exemplo</h3>
         <div class="table-wrap">
           <table>
             <thead>
@@ -572,49 +528,8 @@
     </div>
 
     <div class="grid-2">
-      <div class="card">
-        <h3>docker-compose.yml</h3>
-        <pre><code>version: '3.8'
-
-services:
-  postgres:
-    image: postgis/postgis:16-3.4
-    container_name: siesta-postgres
-    ports: ["5432:5432"]
-
-  redis:
-    image: redis:7-alpine
-    ports: ["6379:6379"]
-
-  mosquitto:
-    image: eclipse-mosquitto:2.0
-    ports: ["1883:1883"]
-
-  api:
-    build: .
-    environment:
-      PORT: 8080
-      DATABASE_URL: postgresql://...
-    ports: ["8080:8080"]</code></pre>
-      </div>
-
-      <div class="card">
-        <h3>schema.sql (PostgreSQL + PostGIS)</h3>
-        <pre><code>CREATE EXTENSION IF NOT EXISTS "postgis";
-
-CREATE TABLE unidades (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    codigo_patrimonio VARCHAR(50) UNIQUE NOT NULL,
-    local_id UUID REFERENCES locais(id),
-    status status_unidade DEFAULT 'disponivel',
-    bateria_nivel INT DEFAULT 100,
-    ar_condicionado_setpoint NUMERIC(3,1) DEFAULT 22.0,
-    porta_trancada BOOLEAN DEFAULT TRUE
-);
-
-CREATE INDEX idx_locais_posicao 
-ON locais USING GIST (posicao);</code></pre>
-      </div>
+      <section class="card"><h3>Serviços</h3><p>O frontend é servido por nginx. A API Fastify persiste os dados no PostgreSQL com PostGIS e recebe eventos do broker Mosquitto. O simulador é opcional.</p><a href="https://github.com/KeyCoreSH/siestabox/blob/main/docker-compose.yml">Consultar composição dos serviços</a></section>
+      <section class="card"><h3>Modelo de dados</h3><p>Locais e unidades organizam o conjunto. Reservas e códigos de acesso descrevem a jornada. Comandos, eventos de porta e telemetria mantêm registros distintos.</p><a href="https://github.com/KeyCoreSH/siestabox/blob/main/backend/db/schema.sql">Consultar esquema PostgreSQL</a></section>
     </div>
   </div>
 
@@ -628,11 +543,11 @@ ON locais USING GIST (posicao);</code></pre>
 
 <!-- ─── JAVASCRIPT ─── -->
 <script>
-  function switchTab(tabId) {
+  function switchTab(tabId, button) {
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
     
-    event.target.classList.add('active');
+    button.classList.add('active');
     document.getElementById('tab-' + tabId).classList.add('active');
 
     if (tabId === 'ops') initChart();
@@ -664,14 +579,14 @@ ON locais USING GIST (posicao);</code></pre>
 
   let chartInstance = null;
   function initChart() {
-    if (chartInstance) return;
+    if (chartInstance || typeof Chart === 'undefined') return;
     const ctx = document.getElementById('tempChart').getContext('2d');
     chartInstance = new Chart(ctx, {
       type: 'line',
       data: {
         labels: ['12:00', '12:05', '12:10', '12:15', '12:20', '12:25'],
         datasets: [{
-          label: 'Temperatura Real (°C)',
+          label: 'Temperatura ilustrativa (°C)',
           data: [23.5, 22.8, 22.1, 21.8, 21.5, 21.5],
           borderColor: '#0284c7',
           backgroundColor: 'rgba(2, 132, 199, 0.05)',
