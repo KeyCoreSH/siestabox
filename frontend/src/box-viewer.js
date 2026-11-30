@@ -5,13 +5,15 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createLockModel } from './lock-model.js';
 
 const radians = degrees => degrees * Math.PI / 180;
 const cabinUrl = '/assets/models/siesta-box.glb';
 const views = {
   exterior: { url: cabinUrl, yaw: radians(35), pitch: radians(21) },
   interior: { url: cabinUrl, yaw: radians(59), pitch: radians(27) },
-  iot: { url: '/assets/models/siesta-iot.glb', yaw: radians(19), pitch: radians(52) }
+  iot: { url: '/assets/models/siesta-iot.glb', yaw: radians(19), pitch: radians(52) },
+  lock: { yaw: radians(15), pitch: radians(19) }
 };
 
 function visibleBounds(model) {
@@ -105,6 +107,7 @@ export async function createViewer(mount, onError) {
   const models = new Map();
   const center = new Vector3();
   const size = new Vector3();
+  let lockModel;
   let currentModel;
   let currentView = views.exterior;
   let yaw = currentView.yaw;
@@ -116,7 +119,7 @@ export async function createViewer(mount, onError) {
   let disposed = false;
   let pointer;
 
-  function draw() {
+  function draw(now) {
     frame = 0;
     const width = mount.clientWidth;
     const height = mount.clientHeight;
@@ -143,7 +146,11 @@ export async function createViewer(mount, onError) {
     ).multiplyScalar(distance).add(center);
     camera.lookAt(center);
     camera.updateProjectionMatrix();
+    const isLock = currentView === views.lock;
+    const animating = isLock && lockModel.update(now);
+    if (isLock) renderer.shadowMap.needsUpdate = true;
     renderer.render(scene, camera);
+    if (animating) invalidate();
   }
 
   function invalidate() {
@@ -180,6 +187,19 @@ export async function createViewer(mount, onError) {
     return models.get(url);
   }
 
+  function lock() {
+    if (!lockModel) lockModel = createLockModel();
+    return lockModel;
+  }
+
+  function setLockState(state, { animate = false } = {}) {
+    if (disposed) return;
+    const inView = currentView === views.lock;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    lock().setState(state, animate && inView && !reduceMotion, performance.now());
+    if (inView) invalidate();
+  }
+
   async function show(name) {
     const view = views[name];
     if (!view) throw new Error('Vista desconhecida.');
@@ -187,7 +207,7 @@ export async function createViewer(mount, onError) {
     const ticket = ++request;
     let model;
     try {
-      model = await loadModel(view.url);
+      model = name === 'lock' ? lock().model : await loadModel(view.url);
     } catch (error) {
       if (disposed || ticket !== request) return;
       throw error;
@@ -200,7 +220,7 @@ export async function createViewer(mount, onError) {
     currentModel = model;
     currentView = view;
     scene.add(model);
-    const bounds = visibleBounds(model);
+    const bounds = name === 'lock' ? lockModel.bounds : visibleBounds(model);
     bounds.getCenter(center);
     bounds.getSize(size);
 
@@ -258,6 +278,7 @@ export async function createViewer(mount, onError) {
     cancelAnimationFrame(frame);
     for (const loading of models.values()) loading.then(releaseModel, () => {});
     models.clear();
+    if (lockModel) releaseModel(lockModel.model);
     key.shadow.dispose();
     floor.geometry.dispose();
     floor.material.dispose();
@@ -272,5 +293,5 @@ export async function createViewer(mount, onError) {
     onError?.(new Error('A visualização 3D perdeu o contexto gráfico.'));
   }, listener);
 
-  return { show, rotate, reset, dispose };
+  return { show, rotate, reset, setLockState, dispose };
 }

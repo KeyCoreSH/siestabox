@@ -14,6 +14,9 @@ let units = new Map();
 let selected = null;
 let ws = null;
 let reconnectTimer = null;
+let streamReady = false;
+let changesDuringLoad;
+const acknowledgements = new Map();
 
 const $ = (id) => document.getElementById(id);
 
@@ -58,7 +61,7 @@ async function loadDashboard() {
     $('kpiRevenue').textContent = `R$ ${((d.receita?.centavos ?? 0) / 100).toFixed(2).replace('.', ',')}`;
 
     const body = $('eventsBody');
-    if (Array.isArray(d.eventos_recentes) && d.eventos_recentes.length > 0) {
+    if (selected === null && Array.isArray(d.eventos_recentes) && d.eventos_recentes.length > 0) {
       body.innerHTML = d.eventos_recentes
         .map(
           (e) => `<tr>
@@ -82,17 +85,55 @@ function badgeForEvent(evento) {
 }
 
 /* ── Unidades ─────────────────────────────────────────────────────────── */
+// Keep events received while a REST snapshot is in flight.
+function updateUnit(code, patch) {
+  const unit = { ...units.get(code), ...patch, codigo: code };
+  units.set(code, unit);
+  if (changesDuringLoad) {
+    changesDuringLoad.set(code, { ...changesDuringLoad.get(code), ...patch });
+  }
+  return unit;
+}
+
+function refreshSelection() {
+  if (selected !== null && units.has(selected)) selectUnitQuiet(selected);
+  else if (units.size) selectUnit(units.keys().next().value);
+  else {
+    selected = null;
+    $('selCode').textContent = '';
+    $('selLoc').textContent = 'Selecione um módulo acima.';
+    updateDoorPanel({});
+  }
+}
+
 async function loadUnits() {
+  const changes = new Map();
+  changesDuringLoad = changes;
   try {
     const res = await fetch(`${API}/api/units`, { cache: 'no-store' });
+    if (!res.ok) throw new Error();
     const list = await res.json();
-    units = new Map(list.map((u) => [u.codigo, u]));
+    if (changesDuringLoad !== changes) return;
+    const snapshot = new Map(list.map(u => [u.codigo, u]));
+    for (const [code, patch] of changes) {
+      snapshot.set(code, { ...snapshot.get(code), ...patch, codigo: code });
+    }
+    units = snapshot;
+    refreshSelection();
     renderUnits();
-    fillBookingUnits(list);
-    if (selected === null && list.length > 0) selectUnit(list[0].codigo);
+    fillBookingUnits([...units.values()]);
   } catch {
-    $('unitsGrid').innerHTML = '<p class="sub">Não foi possível carregar as unidades. A API está no ar?</p>';
+    if (changesDuringLoad === changes && !units.size) {
+      $('unitsGrid').innerHTML = '<p class="sub">Não foi possível carregar as unidades.</p>';
+    }
+  } finally {
+    if (changesDuringLoad === changes) changesDuringLoad = undefined;
   }
+}
+
+function readingOf(unit, field) {
+  if (unit.online !== true && unit.ultimo_heartbeat === null) return null;
+  return typeof unit[field] === 'boolean' ? unit[field] : null;
 }
 
 function renderUnits() {
@@ -101,29 +142,33 @@ function renderUnits() {
     grid.innerHTML = '<p class="sub">Nenhuma unidade cadastrada.</p>';
     return;
   }
+  const focusedCode = grid.contains(document.activeElement) ? document.activeElement.dataset.code : null;
   grid.innerHTML = [...units.values()]
     .map((u) => {
+      const doorOpen = readingOf(u, 'porta_aberta');
       const statusClass =
         u.status === 'disponivel' ? 'ok' : u.status === 'ocupada' ? 'warn' : u.status === 'offline' ? 'err' : 'neutral';
-      return `<div class="unit-card ${selected === u.codigo ? 'selected' : ''}" data-code="${u.codigo}">
-        <div class="code">${u.codigo} ${u.online ? '<span class="badge ok">online</span>' : '<span class="badge err">offline</span>'}</div>
+      return `<button type="button" class="unit-card ${selected === u.codigo ? 'selected' : ''}" data-code="${u.codigo}" aria-pressed="${selected === u.codigo}">
+        <span class="code">${u.codigo} ${u.online ? '<span class="badge ok">online</span>' : '<span class="badge err">offline</span>'}</span>
         <span class="loc">${u.local_nome ?? 'sem local'}</span>
         <span class="badge ${statusClass}">${u.status}</span>
-        <div class="metrics">
+        <span class="metrics">
           <span>🔋 <b>${u.bateria ?? '—'}%</b></span>
           <span>🌡 <b>${u.temperatura ?? '—'}°C</b></span>
-          <span>${u.porta_aberta ? '🚪<b>aberta</b>' : '🚪<b>fechada</b>'}</span>
-        </div>
-      </div>`;
+          <span>🚪<b>${doorOpen === null ? 'sem leitura' : doorOpen ? 'aberta' : 'fechada'}</b></span>
+        </span>
+      </button>`;
     })
     .join('');
 
   grid.querySelectorAll('.unit-card').forEach((card) => {
     card.addEventListener('click', () => selectUnit(card.dataset.code));
+    if (card.dataset.code === focusedCode) card.focus({ preventScroll: true });
   });
 }
 
 function selectUnit(codigo) {
+  if (selected !== codigo) $('cmdFeedback').textContent = '';
   selected = codigo;
   const u = units.get(codigo);
   renderUnits();
@@ -136,22 +181,37 @@ function selectUnit(codigo) {
 }
 
 function updateDoorPanel(u) {
-  const open = u.porta_aberta === true;
-  const locked = u.trancada === true;
-
-  $('doorIcon').textContent = open ? '🚪' : '🚪';
-  $('doorVal').textContent = open ? 'ABERTA' : 'FECHADA';
-  $('doorVal').style.color = open ? 'var(--warn-text)' : 'var(--text-main)';
-
-  $('lockIcon').textContent = locked ? '🔒' : '🔓';
-  $('lockVal').textContent = locked ? 'TRAVADA' : 'DESTRAVADA';
-  $('lockVal').style.color = locked ? 'var(--ok-text)' : 'var(--warn-text)';
+  const stage = $('lock-stage');
+  const doorOpen = readingOf(u, 'porta_aberta');
+  const locked = readingOf(u, 'trancada');
+  const door = doorOpen === null ? 'unknown' : doorOpen ? 'open' : 'closed';
+  const bolt = locked === null ? 'unknown' : locked ? 'locked' : 'unlocked';
+  const code = u.codigo ?? '';
+  const hasState = door !== 'unknown' || bolt !== 'unknown';
+  const expired = Date.now() - Date.parse(u.ultimo_heartbeat) > 60000;
+  const live = hasState && u.online === true && streamReady && !expired;
+  const source = $('lock-source');
+  source.dataset.live = String(live);
+  source.textContent = !hasState ? 'Aguardando leitura'
+    : live ? 'Atualização ao vivo'
+    : u.online === false ? 'Unidade offline · última leitura'
+    : streamReady && expired ? 'Telemetria em atraso · última leitura'
+    : 'Última leitura recebida';
+  $('doorVal').textContent = { open: 'Aberta', closed: 'Fechada', unknown: 'Aguardando' }[door];
+  $('lockVal').textContent = { locked: 'Travada', unlocked: 'Destravada', unknown: 'Aguardando' }[bolt];
+  $('ackVal').textContent = acknowledgements.get(code) ?? '—';
+  if (stage.dataset.unit === code && stage.dataset.door === door && stage.dataset.bolt === bolt) return;
+  stage.dataset.unit = code;
+  stage.dataset.door = door;
+  stage.dataset.bolt = bolt;
+  stage.dispatchEvent(new Event('lockstatechange'));
 }
 
 async function loadEvents(codigo) {
   try {
     const res = await fetch(`${API}/api/units/${codigo}/events`, { cache: 'no-store' });
     const events = await res.json();
+    if (selected !== codigo) return;
     const body = $('eventsBody');
     if (Array.isArray(events) && events.length > 0) {
       body.innerHTML = events
@@ -210,6 +270,8 @@ function connectWs() {
   };
 
   ws.onclose = () => {
+    streamReady = false;
+    if (selected !== null) updateDoorPanel(units.get(selected) ?? {});
     dot.className = 'dot down';
     label.textContent = 'Tempo real caiu';
     logLine('WebSocket desconectado — reconectando', 'ev-err');
@@ -244,33 +306,23 @@ function handleRealtime(msg) {
 
   if (type === 'snapshot') {
     const list = payload.units ?? [];
-    list.forEach((u) => {
-      const existing = units.get(u.codigo) ?? {};
-      units.set(u.codigo, { ...existing, ...u });
-    });
+    streamReady = true;
+    list.forEach(u => updateUnit(u.codigo, u));
+    refreshSelection();
     renderUnits();
-    if (selected !== null) selectUnitQuiet(selected);
     logLine(`Snapshot recebido: ${list.length} unidade(s)`, 'ev-tele');
     return;
   }
 
   if (type === 'telemetry') {
-    const u = units.get(unit);
-    if (u !== undefined) {
-      Object.assign(u, {
-        temperatura: payload.temperature ?? u.temperatura,
-        bateria: payload.battery ?? u.bateria,
-        porta_aberta: payload.door_open ?? u.porta_aberta,
-        trancada: payload.locked ?? u.trancada,
-        online: true,
-      });
-      renderUnits();
-      if (unit === selected) {
-        const card = [...$('unitsGrid').querySelectorAll('.unit-card')].find((c) => c.dataset.code === unit);
-        if (card) card.classList.add('selected');
-        updateDoorPanel(u);
-      }
-    }
+    const patch = { online: true, ultimo_heartbeat: msg.ts ?? new Date().toISOString() };
+    if (payload.temperature != null) patch.temperatura = payload.temperature;
+    if (payload.battery != null) patch.bateria = payload.battery;
+    if (typeof payload.door_open === 'boolean') patch.porta_aberta = payload.door_open;
+    if (typeof payload.locked === 'boolean') patch.trancada = payload.locked;
+    const u = updateUnit(unit, patch);
+    renderUnits();
+    if (unit === selected) updateDoorPanel(u);
     logLine(
       `${unit} telemetria · ${payload.temperature ?? '—'}°C · bateria ${payload.battery ?? '—'}% · RSSI ${payload.rssi ?? '—'}`,
       'ev-tele',
@@ -279,29 +331,24 @@ function handleRealtime(msg) {
   }
 
   if (type === 'door') {
-    const u = units.get(unit);
-    if (u !== undefined) {
-      const ev = payload.event ?? payload.evento;
-      if (ev === 'aberta') u.porta_aberta = true;
-      if (ev === 'fechada') u.porta_aberta = false;
-      if (ev === 'destravada') u.trancada = false;
-      if (ev === 'travada') u.trancada = true;
-      renderUnits();
-      if (unit === selected) {
-        const card = [...$('unitsGrid').querySelectorAll('.unit-card')].find((c) => c.dataset.code === unit);
-        if (card) card.classList.add('selected');
-        updateDoorPanel(u);
-      }
-    }
+    const ev = payload.event ?? payload.evento;
+    const patch = { online: true, ultimo_heartbeat: msg.ts ?? new Date().toISOString() };
+    if (ev === 'aberta' || ev === 'fechada') patch.porta_aberta = ev === 'aberta';
+    if (ev === 'travada' || ev === 'destravada') patch.trancada = ev === 'travada';
+    const u = updateUnit(unit, patch);
+    renderUnits();
+    if (unit === selected) updateDoorPanel(u);
     logLine(`${unit} PORTA → ${(payload.event ?? payload.evento).toUpperCase()} (${payload.origin ?? 'firmware'})`, 'ev-door');
-    if (selected !== null) loadEvents(selected);
+    if (selected === unit) loadEvents(unit);
     loadDashboard();
     return;
   }
 
   if (type === 'ack') {
     const lat = payload.latency_ms;
-    $('ackVal').textContent = lat !== null && lat !== undefined ? `${lat} ms` : 'ok';
+    const result = payload.ok === false ? 'Falha' : lat != null ? `${lat} ms` : 'Confirmado';
+    acknowledgements.set(unit, result);
+    if (unit === selected) $('ackVal').textContent = result;
     logLine(
       `${unit} ACK de ${payload.action ?? 'comando'} · ${payload.ok === false ? 'FALHA' : 'ok'}${lat !== null && lat !== undefined ? ` · ${lat} ms` : ''}`,
       'ev-ack',
@@ -315,12 +362,17 @@ function handleRealtime(msg) {
   }
 
   if (type === 'status') {
-    const u = units.get(unit);
-    if (u !== undefined) {
-      u.online = payload.online !== false;
-      renderUnits();
+    const patch = {};
+    if (payload.status) patch.status = payload.status;
+    if (typeof payload.online === 'boolean') {
+      patch.online = payload.online;
+      patch.ultimo_heartbeat = msg.ts ?? new Date().toISOString();
     }
-    logLine(`${unit} status: ${payload.online === false ? 'offline' : 'online'}`, payload.online === false ? 'ev-err' : 'ev-ack');
+    const u = updateUnit(unit, patch);
+    renderUnits();
+    if (unit === selected) updateDoorPanel(u);
+    const status = payload.status ?? (u.online ? 'online' : 'offline');
+    logLine(`${unit} status: ${status}`, u.online ? 'ev-ack' : 'ev-err');
   }
 }
 
@@ -338,23 +390,25 @@ async function sendDoorCommand(action) {
     $('cmdFeedback').textContent = 'Selecione uma unidade primeiro.';
     return;
   }
+  const commandUnit = selected;
   const buttons = [$('btnUnlock'), $('btnLock'), $('btnPing')];
   buttons.forEach((b) => (b.disabled = true));
   $('cmdFeedback').textContent = `Enviando "${action}" e aguardando confirmação do firmware…`;
 
   const started = performance.now();
   try {
-    const res = await fetch(`${API}/api/units/${selected}/door/${action}`, { method: 'POST' });
+    const res = await fetch(`${API}/api/units/${commandUnit}/door/${action}`, { method: 'POST' });
     const data = await res.json();
     const elapsed = Math.round(performance.now() - started);
 
+    if (selected !== commandUnit) return;
     if (data.confirmed === true) {
       $('cmdFeedback').innerHTML = `<span class="badge ok">confirmado</span> ${selected} · ${action} · ACK em ${data.latency_ms ?? elapsed} ms (ida e volta ${elapsed} ms)`;
     } else {
       $('cmdFeedback').innerHTML = `<span class="badge err">sem confirmação</span> ${data.mensagem ?? 'firmware não respondeu no timeout'}`;
     }
   } catch (error) {
-    $('cmdFeedback').innerHTML = `<span class="badge err">erro</span> ${error.message}`;
+    if (selected === commandUnit) $('cmdFeedback').textContent = `Falha no comando: ${error.message}`;
   } finally {
     buttons.forEach((b) => (b.disabled = false));
   }
@@ -528,4 +582,5 @@ loadFirmware();
 setInterval(() => {
   loadDashboard();
   checkHealth();
+  if (selected !== null) updateDoorPanel(units.get(selected) ?? {});
 }, 15000);

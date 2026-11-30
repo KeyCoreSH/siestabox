@@ -23,6 +23,50 @@ const activate = document.querySelector('#box-activate');
 const orbit = document.querySelector('#box-orbit');
 const feedback = document.querySelector('#box-feedback');
 const parts = document.querySelector('#box-parts');
+const actions = document.querySelector('#box-actions');
+const stamp = document.querySelector('#box-stamp');
+const title = document.querySelector('#box-view-title');
+const description = document.querySelector('#box-description');
+const flow = document.querySelector('#box-flow');
+const controls = document.querySelector('#box-flow-controls');
+const play = document.querySelector('#box-flow-play');
+const route = document.querySelector('#box-flow-route');
+const pulse = document.querySelector('#box-flow-pulse');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+// These paths follow the illustrated devices in the fixed projection of the Blender renders.
+const toController = 'M236 136 H255 Q268 136 274 149 L287 175 Q293 188 310 188 H381 L388 184';
+const toPanel = 'L381 188 H310 Q293 188 287 175 L274 149 Q268 136 255 136 H119';
+const steps = [
+  {
+    title: 'Pedido de acesso',
+    description: 'O painel solicita a liberação. O backend publica o comando de destravar no broker MQTT.',
+    path: 'M119 136 H178'
+  },
+  {
+    title: 'Acionamento da tranca',
+    description: 'O broker entrega o comando ao ESP32. O controlador aciona o relé e libera a tranca.',
+    path: toController + ' L432 186'
+  },
+  {
+    title: 'Confirmação do comando',
+    description: 'O ESP32 envia o ACK pelo MQTT. O painel registra que o firmware executou o comando de destravar.',
+    path: 'M388 184 ' + toPanel
+  },
+  {
+    title: 'Abertura da porta',
+    description: 'Quando a porta se afasta do batente, o contato magnético muda de estado. O ESP32 publica esse evento e o painel indica porta aberta.',
+    path: 'M460 250 L435 251 Q416 250 409 232 L388 184 ' + toPanel
+  }
+];
+const stepButtons = [...controls.querySelectorAll('[data-flow-step]')];
+const stepDuration = 4200;
+let stepIndex = 0;
+let elapsed = 0;
+let previousTime = 0;
+let animation = 0;
+let routeLength = 0;
+let tourVisible = true;
 
 let current = 'exterior';
 let session;
@@ -33,6 +77,7 @@ function restorePoster() {
   revision++;
   session?.then(viewer => viewer.dispose(), () => {});
   session = undefined;
+  if (current === 'flow') return;
   mount.hidden = true;
   poster.hidden = false;
   orbit.hidden = true;
@@ -52,7 +97,7 @@ async function showInteractive() {
   mount.hidden = true;
   feedback.textContent = '';
   try {
-    session ??= import('/assets/box-viewer.bundle.js').then(({ createViewer }) => createViewer(mount, restorePoster));
+    session ??= import('/assets/box-viewer.bundle.js?v=0fd8b0daa8').then(({ createViewer }) => createViewer(mount, restorePoster));
     const viewer = await session;
     if (ticket !== revision) return;
     await viewer.show(current);
@@ -69,15 +114,82 @@ async function showInteractive() {
   }
 }
 
+function drawSignal() {
+  const progress = reducedMotion.matches ? 1 : Math.min(elapsed / (stepDuration * .78), 1);
+  const point = route.getPointAtLength(progress * routeLength);
+  pulse.setAttribute('transform', `translate(${point.x} ${point.y})`);
+}
+
+function displayStep(index) {
+  stepIndex = index;
+  elapsed = 0;
+  const step = steps[index];
+  flow.dataset.step = index;
+  title.textContent = `${index + 1} de ${steps.length} · ${step.title}`;
+  description.textContent = step.description;
+  stepButtons.forEach((button, number) => {
+    if (number === index) button.setAttribute('aria-current', 'step');
+    else button.removeAttribute('aria-current');
+  });
+  route.setAttribute('d', step.path);
+  routeLength = route.getTotalLength();
+  drawSignal();
+}
+
+function stopFlow() {
+  cancelAnimationFrame(animation);
+  animation = 0;
+  previousTime = 0;
+  play.textContent = elapsed === stepDuration && stepIndex === steps.length - 1 ? 'Rever fluxo' : 'Reproduzir';
+}
+
+function tick(time) {
+  if (previousTime) elapsed += time - previousTime;
+  previousTime = time;
+  if (elapsed >= stepDuration) {
+    if (stepIndex === steps.length - 1) {
+      elapsed = stepDuration;
+      drawSignal();
+      stopFlow();
+      return;
+    }
+    displayStep(stepIndex + 1);
+  }
+  if (!reducedMotion.matches) drawSignal();
+  animation = requestAnimationFrame(tick);
+}
+
+function startFlow() {
+  if (animation || document.hidden || !tourVisible || current !== 'flow') return;
+  if (stepIndex === steps.length - 1 && elapsed === stepDuration) displayStep(0);
+  play.textContent = 'Pausar';
+  animation = requestAnimationFrame(tick);
+}
+
 function selectView(name) {
+  stopFlow();
   current = name;
+  const showFlow = name === 'flow';
+  flow.hidden = controls.hidden = !showFlow;
+  actions.hidden = showFlow;
+  stamp.textContent = showFlow ? 'Simulação de acesso' : 'Modelo conceitual';
+  parts.hidden = name !== 'iot';
+  parts.open = false;
+  feedback.textContent = '';
+  if (showFlow) {
+    revision++;
+    focusAfterLoad = false;
+    mount.hidden = poster.hidden = true;
+    displayStep(0);
+    if (!reducedMotion.matches) startFlow();
+    return;
+  }
+  poster.hidden = false;
   const view = views[name];
   poster.src = '/assets/models/' + name + '.webp';
   poster.alt = view.alt;
-  document.querySelector('#box-view-title').textContent = view.title;
-  document.querySelector('#box-description').textContent = view.description;
-  parts.hidden = name !== 'iot';
-  parts.open = false;
+  title.textContent = view.title;
+  description.textContent = view.description;
   if (session) showInteractive();
 }
 
@@ -94,6 +206,42 @@ orbit.addEventListener('click', async event => {
   else viewer.rotate(Number(button.dataset.turn) * Math.PI / 8);
 });
 
+controls.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button === play) {
+    if (animation) stopFlow();
+    else startFlow();
+  } else {
+    stopFlow();
+    displayStep(Number(button.dataset.flowStep));
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) stopFlow();
+});
+if ('IntersectionObserver' in window) {
+  new IntersectionObserver(([entry]) => {
+    tourVisible = entry.isIntersecting;
+    if (!tourVisible) stopFlow();
+  }).observe(flow.closest('figure'));
+}
+reducedMotion.addEventListener('change', () => {
+  if (current === 'flow') {
+    stopFlow();
+    drawSignal();
+  }
+});
+
+function openFlowLink() {
+  if (location.hash !== '#fluxo-de-acesso') return false;
+  select.querySelector('[value="flow"]').checked = true;
+  selectView('flow');
+  document.querySelector('#box-3d').scrollIntoView({ block: 'start' });
+  return true;
+}
+
+window.addEventListener('hashchange', openFlowLink);
 select.hidden = false;
-document.querySelector('#box-actions').hidden = false;
-selectView(select.querySelector('input:checked').value);
+if (!openFlowLink()) selectView(select.querySelector('input:checked').value);
