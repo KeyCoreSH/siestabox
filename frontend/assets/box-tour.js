@@ -67,6 +67,7 @@ let previousTime = 0;
 let animation = 0;
 let routeLength = 0;
 let tourVisible = true;
+let startOnReveal = false;
 
 let current = 'exterior';
 let session;
@@ -137,6 +138,7 @@ function displayStep(index) {
 }
 
 function stopFlow() {
+  startOnReveal = false;
   cancelAnimationFrame(animation);
   animation = 0;
   previousTime = 0;
@@ -161,6 +163,7 @@ function tick(time) {
 
 function startFlow() {
   if (animation || document.hidden || !tourVisible || current !== 'flow') return;
+  startOnReveal = false;
   if (stepIndex === steps.length - 1 && elapsed === stepDuration) displayStep(0);
   play.textContent = 'Pausar';
   animation = requestAnimationFrame(tick);
@@ -181,7 +184,10 @@ function selectView(name) {
     focusAfterLoad = false;
     mount.hidden = poster.hidden = true;
     displayStep(0);
-    if (!reducedMotion.matches) startFlow();
+    if (!reducedMotion.matches) {
+      startOnReveal = true;
+      startFlow();
+    }
     return;
   }
   poster.hidden = false;
@@ -224,7 +230,8 @@ document.addEventListener('visibilitychange', () => {
 if ('IntersectionObserver' in window) {
   new IntersectionObserver(([entry]) => {
     tourVisible = entry.isIntersecting;
-    if (!tourVisible) stopFlow();
+    if (!tourVisible && animation) stopFlow();
+    if (tourVisible && startOnReveal) startFlow();
   }).observe(flow.closest('figure'));
 }
 reducedMotion.addEventListener('change', () => {
