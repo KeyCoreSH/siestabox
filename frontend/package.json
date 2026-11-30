@@ -1,0 +1,14 @@
+{
+  "name": "siestabox-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/box-viewer.js --bundle --format=esm --target=es2020 --minify --outfile=assets/box-viewer.bundle.js"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

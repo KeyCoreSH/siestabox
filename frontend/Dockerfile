@@ -1,10 +1,18 @@
 # ── Frontend estático (nginx) — contexto de build = raiz do repositório ──
+FROM node:22-alpine AS viewer
+WORKDIR /build
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --include=dev --no-audit --no-fund
+COPY frontend/src/ ./src/
+RUN npm run build
+
 FROM nginx:1.27-alpine
 
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
 COPY frontend/index.html /usr/share/nginx/html/index.html
 COPY frontend/proposta.html /usr/share/nginx/html/proposta.html
 COPY frontend/assets/ /usr/share/nginx/html/assets/
+COPY --from=viewer /build/assets/box-viewer.bundle.js /usr/share/nginx/html/assets/box-viewer.bundle.js
 
 # Firmware publicado como arquivo estático: o usuário lê, copia e baixa
 # direto da página, sem clonar o repositório.

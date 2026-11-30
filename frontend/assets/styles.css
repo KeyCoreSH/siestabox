@@ -130,7 +130,7 @@ h3 { font-size: 1rem; font-weight: 700; letter-spacing: -0.2px; }
 }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 1.1rem; }
 .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.1rem; }
-.stack { display: grid; gap: 1.1rem; }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
 
 /* ── Tabelas ───────────────────────────────────────────────────────────── */
 table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
