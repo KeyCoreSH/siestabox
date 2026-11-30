@@ -133,3 +133,53 @@
 .tour-parts dl { display: grid; grid-template-columns: minmax(6rem, auto) 1fr; gap: .45rem 1rem; padding: .75rem 0; }
 .tour-parts dt { font-weight: 600; }
 .tour-parts dd { color: var(--muted); }
+
+.tour-flow-thumb {
+  font: 700 1rem/1 monospace;
+  height: 2.78rem;
+  color: #28786f;
+}
+.tour-flow {
+  --signal: #095f5e;
+  position: absolute;
+  inset: 2.1rem .3rem 1rem;
+}
+.tour-flow svg { width: 100%; height: 100%; display: block; }
+.tour-flow[data-step="2"] { --signal: #6740a7; }
+.tour-flow[data-step="3"] { --signal: #97521a; }
+.flow-monitor rect, .flow-broker rect { fill: #38474e; }
+.flow-monitor path:last-child { stroke: #38474e; }
+.flow-broker rect { fill: #f7f9fa; stroke: #57656b; stroke-width: 2; }
+.flow-broker path { stroke: #34474c; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; fill: none; }
+.flow-node-label { text-anchor: middle; fill: #34474c; font: 600 18px 'Inter', sans-serif; }
+.flow-wire-base, .flow-location, .flow-wire-active { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.flow-wire-base { stroke: #8c9b9f; stroke-width: 2.3; }
+.flow-location { stroke: #879899; stroke-width: 1.8; stroke-dasharray: 4 5; }
+.tour-flow[data-step="3"] .flow-location { stroke: var(--signal); }
+.flow-wire-active { stroke: var(--signal); stroke-width: 3.2; }
+.flow-anchor circle { fill: white; stroke: #46565c; stroke-width: 1.5; }
+.flow-halo { fill: var(--signal); opacity: .2; }
+.flow-dot { fill: var(--signal); stroke: #fff; stroke-width: 1.7; }
+.tour-flow-controls {
+  display: flex; align-items: center; flex-wrap: wrap;
+  gap: .55rem 1rem; padding: 0 1.25rem 1rem;
+}
+.flow-steps { display: flex; flex-wrap: wrap; gap: .32rem; }
+.flow-steps button {
+  border: 1px solid var(--edge); background: #fff; color: var(--muted); border-radius: .4rem;
+  min-height: 2.35rem; padding: .3rem .6rem; cursor: pointer;
+  font: 600 .75rem/1.15 'Inter', sans-serif;
+}
+.flow-steps button[aria-current="step"] { color: var(--ink); border-color: var(--ink); background: #f1eff6; }
+.flow-steps button:focus-visible { outline: 3px solid #7142e8; outline-offset: 2px; }
+.flow-play { margin-left: auto; min-width: 6.45rem; }
+@media (max-width: 700px) {
+  .tour-options { flex-wrap: wrap; }
+  .tour-flow-controls { align-items: start; padding: 0 1rem 1rem; }
+  .tour-flow { inset: 1.9rem 0 .75rem; }
+  .tour-flow-thumb { display: none; }
+}
+
+@media (max-width: 480px) {
+  .tour-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

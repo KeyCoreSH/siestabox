@@ -7,8 +7,8 @@
 <meta name="description" content="Plataforma IoT para hotelaria itinerante: controle de acesso remoto, telemetria MQTT e confirmação de porta em tempo real. Backend Fastify, frontend PWA e firmware MicroPython para ESP32.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/styles.css?v=79b6991829">
-<link rel="stylesheet" href="/assets/box-tour.css?v=11c05dba8b">
+<link rel="stylesheet" href="/assets/styles.css?v=c703bdb4db">
+<link rel="stylesheet" href="/assets/box-tour.css?v=e4f4a24ef3">
 </head>
 <body>
 
@@ -60,16 +60,49 @@
           <span class="tour-option-copy"><strong>Painel IoT</strong><small>Controlador, sensores e bateria</small></span>
           <span class="tour-indicator" aria-hidden="true"></span>
         </label>
+        <label class="tour-option">
+          <input type="radio" name="box-view" value="flow">
+          <span class="tour-thumb tour-flow-thumb" aria-hidden="true">● ━ ●</span>
+          <span class="tour-option-copy"><strong>Fluxo de acesso</strong><small>Do comando ao evento de porta</small></span>
+          <span class="tour-indicator" aria-hidden="true"></span>
+        </label>
       </div>
     </fieldset>
     <noscript><p><a href="/assets/models/interior.webp">Ver interior em corte</a> · <a href="/assets/models/iot.webp">Ver painel IoT</a></p></noscript>
 
     <figure class="tour-figure">
       <div class="tour-stage" id="box-stage">
-        <span class="tour-stamp"><i aria-hidden="true"></i> Modelo conceitual</span>
+        <span class="tour-stamp"><i aria-hidden="true"></i><span id="box-stamp">Modelo conceitual</span></span>
         <img class="tour-poster" id="box-poster" src="/assets/models/exterior.webp" fetchpriority="high"
              width="960" height="720" alt="Maquete da cabine de descanso com a porta e o leitor de acesso na fachada.">
         <div class="tour-canvas" id="box-canvas" hidden></div>
+        <div class="tour-flow" id="box-flow" hidden>
+          <svg viewBox="0 0 600 330" aria-hidden="true" focusable="false">
+            <image href="/assets/models/exterior.webp" x="365" y="-1" width="201" height="151"/>
+            <image href="/assets/models/iot.webp" x="302" y="112" width="280" height="210"/>
+            <path class="flow-location" d="M460 250 H565 V93 H448"/>
+            <g class="flow-monitor">
+              <rect x="28" y="103" width="91" height="61" rx="6"/>
+              <path d="M36 113 H111 V152 H36 Z" fill="#edf2f4" stroke="none"/>
+              <path d="M45 126 H80 M45 136 H67 M76 136 H96" stroke="#28786f" stroke-width="3" fill="none"/>
+              <path d="M70 164 V174 M53 176 H89" stroke-width="4"/>
+            </g>
+            <text class="flow-node-label" x="74" y="202">Painel</text>
+            <g class="flow-broker">
+              <rect x="178" y="108" width="58" height="55" rx="12"/>
+              <path d="M191 129 H221 M215 123 L221 129 L215 135 M223 143 H193 M199 137 L193 143 L199 149"/>
+            </g>
+            <text class="flow-node-label" x="207" y="202">MQTT</text>
+            <path class="flow-wire-base" d="M119 136 H178 M236 136 H255 Q268 136 274 149 L287 175 Q293 188 310 188 H381 L388 184 L432 186"/>
+            <path class="flow-wire-active" id="box-flow-route"/>
+            <g class="flow-anchor">
+              <circle cx="119" cy="136" r="3"/><circle cx="178" cy="136" r="3"/>
+              <circle cx="236" cy="136" r="3"/><circle cx="388" cy="184" r="3"/>
+              <circle cx="432" cy="186" r="3"/><circle cx="460" cy="250" r="3"/>
+            </g>
+            <g id="box-flow-pulse"><circle class="flow-halo" r="10"/><circle class="flow-dot" r="4.8"/></g>
+          </svg>
+        </div>
         <span class="tour-corner corner-bl" aria-hidden="true"></span>
         <span class="tour-corner corner-br" aria-hidden="true"></span>
       </div>
@@ -87,6 +120,15 @@
               <button type="button" id="box-reset" title="Restaurar ângulo inicial" aria-label="Restaurar ângulo inicial">⌖</button>
             </div>
           </div>
+        </div>
+        <div class="tour-flow-controls" id="box-flow-controls" hidden>
+          <div class="flow-steps" role="group" aria-label="Etapas do fluxo de acesso">
+            <button type="button" data-flow-step="0">Pedido</button>
+            <button type="button" data-flow-step="1">Acionamento</button>
+            <button type="button" data-flow-step="2">ACK</button>
+            <button type="button" data-flow-step="3">Abertura</button>
+          </div>
+          <button class="tour-activate flow-play" type="button" id="box-flow-play">Reproduzir</button>
         </div>
         <details class="tour-parts" id="box-parts" hidden>
           <summary>Função dos componentes</summary>
@@ -213,42 +255,51 @@
         </div>
       </div>
 
-      <div class="grid-2">
-        <div class="card">
-          <h3>Tranca da unidade <span id="selCode" style="color:var(--brand)"></span></h3>
-          <p class="sub" id="selLoc">Selecione um módulo acima.</p>
-
-          <div class="door-panel">
-            <div class="door-state">
-              <div class="icon" id="doorIcon">🚪</div>
-              <div class="lbl">Porta</div>
-              <div class="val" id="doorVal">—</div>
-            </div>
-            <div class="door-state">
-              <div class="icon" id="lockIcon">🔒</div>
-              <div class="lbl">Tranca</div>
-              <div class="val" id="lockVal">—</div>
-            </div>
-            <div class="door-state">
-              <div class="icon">⚡</div>
-              <div class="lbl">Último ACK</div>
-              <div class="val" id="ackVal">—</div>
-            </div>
+      <article class="card lock-card" id="tranca-da-unidade" aria-labelledby="lock-title">
+        <header class="lock-heading">
+          <div>
+            <h3 id="lock-title">Tranca da unidade <span id="selCode"></span></h3>
+            <p id="selLoc">Selecione um módulo acima.</p>
           </div>
-
-          <div class="btn-row">
-            <button class="btn btn-primary" id="btnUnlock">Destravar agora</button>
-            <button class="btn btn-ghost" id="btnLock">Travar</button>
-            <button class="btn btn-ghost" id="btnPing">Ping (latência)</button>
+          <span class="lock-source" id="lock-source">Aguardando leitura</span>
+        </header>
+        <div class="lock-console">
+          <div class="lock-stage" id="lock-stage" data-door="unknown" data-bolt="unknown">
+            <span class="lock-view-label" id="lock-view-label">Vista em corte</span>
+            <div class="lock-diagram" aria-hidden="true">
+              <div class="diagram-frame"></div>
+              <div class="diagram-leaf"><i class="diagram-housing"></i><i class="diagram-bolt"></i></div>
+              <div class="diagram-strike"></div>
+            </div>
+            <div id="lock-canvas" aria-hidden="true"></div>
+            <div class="lock-orbit" id="lock-orbit" role="group" aria-label="Ângulo da tranca em 3D" hidden>
+              <button type="button" data-angle="-1" aria-label="Girar tranca à esquerda" title="Girar à esquerda">↶</button>
+              <button type="button" data-angle="1" aria-label="Girar tranca à direita" title="Girar à direita">↷</button>
+              <button type="button" data-angle="0" aria-label="Restaurar vista da tranca" title="Restaurar vista">⌖</button>
+            </div>
+            <button type="button" id="lock-retry" hidden>Tentar 3D novamente</button>
           </div>
-          <p class="sub" style="margin:0.85rem 0 0" id="cmdFeedback"></p>
+          <div class="lock-readings">
+            <dl class="door-panel">
+              <div><dt>Sensor da porta</dt><dd id="doorVal">Aguardando</dd></div>
+              <div><dt>Estado da tranca</dt><dd id="lockVal">Aguardando</dd></div>
+              <div><dt>Último ACK</dt><dd id="ackVal">—</dd></div>
+            </dl>
+            <p class="lock-explainer">O sensor magnético informa a posição da porta. O ACK registra a resposta do firmware ao comando.</p>
+            <div class="btn-row">
+              <button class="btn btn-primary" id="btnUnlock">Destravar agora</button>
+              <button class="btn btn-ghost" id="btnLock">Travar</button>
+              <button class="btn btn-ghost" id="btnPing">Ping (latência)</button>
+            </div>
+            <p class="sub" id="cmdFeedback" role="status"></p>
+          </div>
         </div>
+      </article>
 
-        <div class="card">
-          <h3>Eventos recebidos (tempo real)</h3>
-          <p class="sub">Fluxo cru do broker MQTT chegando na API e no navegador.</p>
-          <div class="log" id="eventLog"><span class="t">aguardando eventos…</span></div>
-        </div>
+      <div class="card">
+        <h3>Eventos recebidos (tempo real)</h3>
+        <p class="sub">Eventos que a API recebe do broker MQTT.</p>
+        <div class="log" id="eventLog"><span class="t">aguardando eventos…</span></div>
       </div>
 
       <div class="card">
@@ -610,7 +661,8 @@ mpremote connect /dev/ttyUSB0 reset</code></pre>
   </p>
 </footer>
 
-<script type="module" src="/assets/box-tour.js?v=0c0e6fdb46"></script>
-<script src="/assets/app.js"></script>
+<script type="module" src="/assets/box-tour.js?v=2bff70fc55"></script>
+<script src="/assets/app.js?v=1bdd24b407"></script>
+<script type="module" src="/assets/lock-panel.js?v=8c2ba4df11"></script>
 </body>
 </html>
