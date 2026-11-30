@@ -6,8 +6,9 @@
 <title>Siesta Box Platform — Backend, Frontend e Firmware | KeyCore Tech Hub</title>
 <meta name="description" content="Plataforma IoT para hotelaria itinerante: controle de acesso remoto, telemetria MQTT e confirmação de porta em tempo real. Backend Fastify, frontend PWA e firmware MicroPython para ESP32.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/styles.css">
+<link rel="stylesheet" href="/assets/box-tour.css">
 </head>
 <body>
 
@@ -31,17 +32,78 @@
 
 <main class="wrap">
 
-  <!-- ── HERO ─────────────────────────────────────────────────────────── -->
-  <section class="hero">
-    <div class="eyebrow">Desafio Coreto · Siesta Box — Fora da Caixa · Recife</div>
-    <h1>Hotelaria itinerante com acesso remoto confirmado em tempo real.</h1>
-    <p class="lead">
-      Plataforma completa — backend, frontend e firmware — para operar módulos de descanso itinerantes:
-      reserva, pagamento Pix, código de acesso, comando de tranca por MQTT e telemetria de bateria,
-      temperatura e estado da porta. Cada comando enviado ao módulo recebe confirmação do firmware em
-      menos de um segundo, visível no navegador sem recarregar a página.
-    </p>
+  <section class="box-tour" id="box-3d" aria-labelledby="box-title">
+    <div class="tour-intro">
+      <p class="tour-kicker">Hotelaria itinerante <span aria-hidden="true">/</span> Recife</p>
+      <h1 id="box-title">Por dentro da <span>Siesta Box.</span></h1>
+      <p class="tour-lead">Como liberar uma cabine de descanso à distância e saber se a porta abriu? Explore o módulo e veja onde cada sensor entra nessa operação.</p>
+    </div>
 
+    <fieldset class="tour-select" id="box-select" hidden>
+      <legend>Vistas da maquete</legend>
+      <div class="tour-options">
+        <label class="tour-option">
+          <input type="radio" name="box-view" value="exterior" checked>
+          <span class="tour-thumb"><img src="/assets/models/exterior.webp" alt="" width="72" height="54"></span>
+          <span class="tour-option-copy"><strong>Exterior</strong><small>Porta e leitor de acesso</small></span>
+          <span class="tour-indicator" aria-hidden="true"></span>
+        </label>
+        <label class="tour-option">
+          <input type="radio" name="box-view" value="interior">
+          <span class="tour-thumb"><img src="/assets/models/interior.webp" alt="" width="72" height="54"></span>
+          <span class="tour-option-copy"><strong>Interior em corte</strong><small>Espaço de descanso</small></span>
+          <span class="tour-indicator" aria-hidden="true"></span>
+        </label>
+        <label class="tour-option">
+          <input type="radio" name="box-view" value="iot">
+          <span class="tour-thumb"><img src="/assets/models/iot.webp" alt="" width="72" height="54"></span>
+          <span class="tour-option-copy"><strong>Painel IoT</strong><small>Controlador, sensores e bateria</small></span>
+          <span class="tour-indicator" aria-hidden="true"></span>
+        </label>
+      </div>
+    </fieldset>
+    <noscript><p><a href="/assets/models/interior.webp">Ver interior em corte</a> · <a href="/assets/models/iot.webp">Ver painel IoT</a></p></noscript>
+
+    <figure class="tour-figure">
+      <div class="tour-stage" id="box-stage">
+        <span class="tour-stamp"><i aria-hidden="true"></i> Modelo conceitual</span>
+        <img class="tour-poster" id="box-poster" src="/assets/models/exterior.webp" fetchpriority="high"
+             width="960" height="720" alt="Maquete da cabine de descanso com a porta e o leitor de acesso na fachada.">
+        <div class="tour-canvas" id="box-canvas" hidden></div>
+        <span class="tour-corner corner-bl" aria-hidden="true"></span>
+        <span class="tour-corner corner-br" aria-hidden="true"></span>
+      </div>
+      <figcaption>
+        <div class="tour-caption">
+          <div aria-live="polite" aria-atomic="true">
+            <h2 id="box-view-title">Acesso à cabine</h2>
+            <p id="box-description">O leitor recebe o QR Code da reserva. Após a validação, o ESP32 aciona a tranca e o sensor magnético informa se a porta abriu.</p>
+          </div>
+          <div class="tour-actions" id="box-actions" hidden>
+            <button type="button" id="box-activate" class="tour-activate"><span aria-hidden="true">⟳</span> Girar em 3D</button>
+            <div id="box-orbit" class="tour-orbit" role="group" aria-label="Ângulo do modelo" hidden>
+              <button type="button" data-turn="-1" title="Girar à esquerda" aria-label="Girar à esquerda">↶</button>
+              <button type="button" data-turn="1" title="Girar à direita" aria-label="Girar à direita">↷</button>
+              <button type="button" id="box-reset" title="Restaurar ângulo inicial" aria-label="Restaurar ângulo inicial">⌖</button>
+            </div>
+          </div>
+        </div>
+        <details class="tour-parts" id="box-parts" hidden>
+          <summary>Função dos componentes</summary>
+          <dl>
+            <dt>ESP32</dt><dd>Recebe comandos por Wi-Fi e MQTT, aciona o relé e envia as leituras ao painel.</dd>
+            <dt>Relé</dt><dd>Aciona a tranca elétrica da cabine.</dd>
+            <dt>Contato magnético</dt><dd>Detecta a separação entre a porta e o batente quando a porta abre.</dd>
+            <dt>DHT22</dt><dd>Sensor opcional que mede temperatura e umidade dentro da cabine.</dd>
+            <dt>Bateria</dt><dd>A leitura de tensão permite ao firmware estimar a carga restante.</dd>
+          </dl>
+        </details>
+        <p class="tour-feedback" id="box-feedback" role="status"></p>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section aria-label="Indicadores da operação">
     <div class="kpis">
       <div class="kpi"><div class="num" id="kpiUnits">—</div><div class="lbl">Unidades monitoradas</div></div>
       <div class="kpi"><div class="num" id="kpiOnline">—</div><div class="lbl">Módulos online</div></div>
@@ -548,6 +610,7 @@ mpremote connect /dev/ttyUSB0 reset</code></pre>
   </p>
 </footer>
 
+<script type="module" src="/assets/box-tour.js"></script>
 <script src="/assets/app.js"></script>
 </body>
 </html>
